@@ -25,6 +25,10 @@ The page respects the "reduce motion" setting, has a Pause button, and still rea
 
 Any static file server works, for example `python -m http.server` in this folder.
 
+## Publishing a change
+
+GitHub Pages lets browsers keep each file for ten minutes. When `css/` or `js/` changes, raise every `?v=` number in the head of `index.html`, so nobody gets a mix of old and new files.
+
 ## Adding a project
 
 1. Copy one of the `<section class="project">` blocks in `index.html` and add a link in the top bar and the `picks` list.

@@ -176,7 +176,8 @@ export class Grains {
 
   setFigure(f) { this.plate.setFigure(f); this.shake = 1; this.dirty = true; }
 
-  // Pick the anchor closest to the middle of the screen.
+  // Pick the anchor closest to the middle of the screen. Anything but a frame is
+  // blank without its grains, so it comes first once most of it is in view.
   choose() {
     const mid = innerHeight / 2;
     let best = null, bestD = Infinity;
@@ -184,6 +185,8 @@ export class Grains {
       const r = a.el.getBoundingClientRect();
       if (!r.width) continue;
       let d = Math.max(r.top - mid, mid - r.bottom, 0) + Math.abs((r.top + r.bottom) / 2 - mid) * 0.15;
+      const seen = Math.min(r.bottom, innerHeight) - Math.max(r.top, 60);
+      if (a.type !== 'frame' && seen > r.height * 0.6) d -= innerHeight;
       if (a === this.active) d -= 60; // stay put unless another is clearly closer
       if (d < bestD) { bestD = d; best = a; }
     }
