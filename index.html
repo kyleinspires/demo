@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kyle Inspires: things I build with Claude Code</title>
+<meta name="description" content="A living petri dish, a plate of sand that draws your voice, and a full synthesizer. Three browser projects by Kyle Inspires, built with Claude Code.">
+<meta name="theme-color" content="#08191c">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://kyleinspires.github.io/demo/">
+<link rel="icon" type="image/svg+xml" href="img/icon.svg">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kyle Inspires">
+<meta property="og:title" content="Kyle Inspires: things I build with Claude Code">
+<meta property="og:description" content="A living petri dish, a plate of sand that draws your voice, and a full synthesizer. All of them run in your browser.">
+<meta property="og:url" content="https://kyleinspires.github.io/demo/">
+<meta property="og:image" content="https://kyleinspires.github.io/demo/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The words Kyle Inspires spelled out in glowing grains of sand">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/mona-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+<link rel="modulepreload" href="js/grains.js">
+<link rel="modulepreload" href="js/rules.js">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<a class="skip" href="#specks">Skip to the projects</a>
+<canvas id="grains" aria-hidden="true"></canvas>
+
+<header class="bar">
+  <a class="brand" href="#top">Kyle Inspires</a>
+  <nav aria-label="Sections">
+    <a href="#specks">Specks</a>
+    <a href="#sandsong">Sandsong</a>
+    <a href="#supergemini">Super Gemini</a>
+    <a href="#made">How it's made</a>
+  </nav>
+  <button id="motion" class="motion" type="button" hidden>Pause</button>
+</header>
+
+<main>
+  <section id="top" class="hero" data-ground="#08191c">
+    <h1 id="title" class="grain-text"><span data-line>Kyle</span> <span data-line>Inspires</span></h1>
+    <div class="hero-foot">
+      <p class="lead">I build playful things for the browser with Claude Code. Here are three: a living petri dish, a plate of sand that draws your voice, and a full synthesizer. The grains on this page run on the same rules they do.</p>
+      <ul class="picks">
+        <li><a href="#specks">
+          <img src="img/specks-vitrovora-sm.webp" width="800" height="500" alt="">
+          <span><b>Specks</b> A living petri dish</span></a></li>
+        <li><a href="#sandsong">
+          <img src="img/sandsong-gold-sm.webp" width="800" height="500" alt="">
+          <span><b>Sandsong</b> See your voice in sand</span></a></li>
+        <li><a href="#supergemini">
+          <img src="img/gemini-thumb.webp" width="800" height="500" alt="">
+          <span><b>Super Gemini</b> A full synthesizer</span></a></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="specks" class="project specks" data-ground="#040c10" aria-labelledby="specks-h">
+    <div class="intro">
+      <h2 id="specks-h">Specks</h2>
+      <div>
+        <p class="lead">A living petri dish. Every color is a species, drawn to some colors and pushed away by others. From that alone you get cells, hunters and swarms that nobody scripted.</p>
+        <p class="actions">
+          <a class="btn" id="specks-run" data-run="specks" href="https://kyleinspires.github.io/specks/">Run Specks here</a>
+          <a class="btn quiet" href="https://github.com/kyleinspires/specks">View source</a>
+        </p>
+      </div>
+    </div>
+
+    <figure class="stage-shot">
+      <a class="shot" id="specks-shot" data-run="specks" href="https://kyleinspires.github.io/specks/" aria-label="Run this dish">
+        <img id="specks-img" src="img/specks-vitrovora.webp" srcset="img/specks-vitrovora-sm.webp 800w, img/specks-vitrovora.webp 1800w" sizes="(min-width: 1240px) 1160px, 94vw" width="1800" height="1125" alt="Specks running the species Vitrovora undulata: small glowing whirls of green, pink and gold on black">
+      </a>
+    </figure>
+    <div class="species" id="species" role="group" aria-label="Choose a species"></div>
+
+    <div class="try">
+      <div class="dish" id="dish" role="img" aria-label="A small live dish running the chosen species"></div>
+      <div class="try-text">
+        <h3>Change the rule</h3>
+        <p>This dish runs <i id="dish-name">Vitrovora undulata</i> with its real genes. Each row is a species, and each square is how it feels about the color above. Press a square to flip it and see what survives.</p>
+        <div class="grid-wrap"><table id="grid"><caption class="vh">Attraction between species</caption></table></div>
+        <p class="key"><span class="k pull">pulls closer</span><span class="k push">pushes away</span></p>
+        <p class="actions"><button class="btn quiet" id="shuffle" type="button">Shuffle the rule</button><button class="btn quiet" id="reset" type="button">Put it back</button></p>
+      </div>
+    </div>
+
+    <ul class="phones">
+      <li><img src="img/specks-phone.webp" loading="lazy" width="640" height="1386" alt="Specks on a phone, with buttons for New, Mutate, Save and Share"><p><b>Stir it.</b> Drag to pull specks along, press and hold to push them away.</p></li>
+      <li><img src="img/specks-phone-collection.webp" loading="lazy" width="640" height="1386" alt="My Collection in Specks, showing founder species with their Latin names"><p><b>Keep it.</b> Every dish gets its own Latin name, and a link that carries its genes.</p></li>
+      <li><img src="img/specks-phone-lab.webp" loading="lazy" width="640" height="1386" alt="The Lab in Specks, with sliders and an attraction grid"><p><b>Tinker with it.</b> The Lab opens up species, friction, reach and the whole grid.</p></li>
+    </ul>
+  </section>
+
+  <section id="sandsong" class="project sandsong" data-ground="#0a1230" aria-labelledby="sandsong-h">
+    <div class="intro">
+      <h2 id="sandsong-h">Sandsong</h2>
+      <div>
+        <p class="lead">See your voice. Sing, hum or say a name, and glowing sand gathers into a figure on a metal plate. Low notes make simple shapes. High notes make intricate ones.</p>
+        <p class="actions">
+          <a class="btn" data-run="sandsong" href="https://kyleinspires.github.io/sandsong/">Run Sandsong here</a>
+          <a class="btn quiet" href="https://github.com/kyleinspires/sandsong">View source</a>
+        </p>
+      </div>
+    </div>
+
+    <figure class="stage-shot">
+      <a class="shot" id="sandsong-shot" data-run="sandsong" href="https://kyleinspires.github.io/sandsong/" aria-label="Run Sandsong">
+        <img src="img/sandsong-gold.webp" srcset="img/sandsong-gold-sm.webp 800w, img/sandsong-gold.webp 1800w" sizes="(min-width: 1240px) 1160px, 94vw" loading="lazy" width="1800" height="1125" alt="Sandsong in Tone mode: gold sand in a symmetrical figure on a deep blue plate, beside a note slider and keys">
+      </a>
+    </figure>
+
+    <div class="try flip">
+      <div class="plate" id="plate" role="img" aria-label="A small live plate of sand showing the figure for the chosen note"></div>
+      <div class="try-text">
+        <h3>Play the plate</h3>
+        <p>Each note shakes the plate in its own way. Sand hops off the parts that move and rests on the lines that stay still. Press a key to hear a note and see its figure.</p>
+        <div class="keys" id="keys" role="group" aria-label="Notes"></div>
+        <p class="formula" id="formula"></p>
+        <p class="fine">A simulation based on the physics of vibrating plates, not an exact model of a real one.</p>
+      </div>
+    </div>
+
+    <div class="prints">
+      <figure><img src="img/sandsong-name-print.webp" loading="lazy" width="900" height="900" alt="A Name Print captioned Maya: layered silver curves on a dark plate"><figcaption><b>Name Print.</b> Say a name and keep the picture your voice made.</figcaption></figure>
+      <figure><img src="img/sandsong-duet.webp" loading="lazy" width="900" height="900" alt="A Duet print captioned Sam + Ana: silver and orange figures overlapping"><figcaption><b>Duet.</b> Two people take turns, and their prints overlap in two colors.</figcaption></figure>
+      <figure class="tall"><img src="img/sandsong-phone-ember.webp" loading="lazy" width="640" height="1386" alt="Sandsong on a phone with a round plate and ember colored sand"><figcaption><b>Round plates</b> make rings and spokes.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="supergemini" class="project gemini" data-ground="#170e09" aria-labelledby="gemini-h">
+    <div class="intro">
+      <h2 id="gemini-h">Super Gemini</h2>
+      <div>
+        <p class="lead">A full synthesizer in a browser tab. Two layers of eight voices, a modulation matrix, an arpeggiator and two 64-step sequencers. Play it with a mouse, a computer keyboard or a MIDI controller.</p>
+        <p class="actions">
+          <a class="btn" data-run="supergemini" href="https://kyleinspires.github.io/supergemini/">Run Super Gemini here</a>
+          <a class="btn quiet" href="https://github.com/kyleinspires/supergemini">View source</a>
+        </p>
+        <p class="fine">Best on a computer. It is built for a wide screen.</p>
+      </div>
+    </div>
+
+    <figure class="stage-shot">
+      <a class="shot" id="supergemini-shot" data-run="supergemini" href="https://kyleinspires.github.io/supergemini/" aria-label="Run Super Gemini">
+        <img src="img/gemini.webp" srcset="img/gemini-sm.webp 800w, img/gemini.webp 1800w" sizes="(min-width: 1240px) 1160px, 94vw" loading="lazy" width="1800" height="1125" alt="Super Gemini playing the Gemini Strings patch: rows of glowing amber knobs for oscillators, filter, envelopes and effects, with a live waveform at the top">
+      </a>
+    </figure>
+
+    <div class="try wide-try">
+      <div class="scope" id="scope" role="img" aria-label="The current wave, drawn in grains"></div>
+      <div>
+        <h3>Shape a wave</h3>
+        <p class="about">Every sound in the synth starts like this: a raw wave, then a filter that shaves off its bright edges. Super mode stacks seven copies, each slightly out of tune, and lets them drift.</p>
+      </div>
+      <div class="knobs">
+        <div class="waves" id="waves" role="group" aria-label="Wave shape"></div>
+        <label class="slide"><span>Filter cutoff</span><input id="cutoff" type="range" min="0" max="100" value="62"></label>
+        <p class="actions"><button class="btn" id="hear" type="button" aria-pressed="false">Hear it</button><button class="btn quiet" id="super" type="button" aria-pressed="false">Super mode</button></p>
+      </div>
+    </div>
+
+    <div class="panels">
+      <figure><img src="img/gemini-seq-a.webp" loading="lazy" width="1000" height="406" alt="The step sequencer for layer A, in amber, playing a pattern called Funk Sync"><figcaption><b>Layer A</b> runs its own sequence, with notes, velocity, slides and accents.</figcaption></figure>
+      <figure><img src="img/gemini-seq-b.webp" loading="lazy" width="1000" height="406" alt="The step sequencer for layer B, in blue, playing a pattern called Sub Pulse"><figcaption><b>Layer B</b> runs another, at any length from 1 to 64 steps, so the two can drift in and out of step.</figcaption></figure>
+      <figure class="wide"><img src="img/gemini-keys.webp" loading="lazy" width="1376" height="176" alt="The piano keyboard with four keys held down"></figure>
+    </div>
+    <p class="fine">Inspired by the UDO Super Gemini hardware synth. An independent project, not made or endorsed by UDO Audio.</p>
+  </section>
+
+  <section id="made" class="made" data-ground="#08191c" aria-labelledby="made-h">
+    <h2 id="made-h">Brief first, then Claude Code</h2>
+    <div class="made-text">
+      <p>Every project starts as a written brief that says how it should feel and what it has to do. Claude Code then builds it in phases, one working piece at a time.</p>
+      <p>Specks and Sandsong also had to pass automated checks in two browser engines, with the processor slowed down four times, and end with a report on what still needs a real phone to judge.</p>
+    </div>
+    <table class="facts">
+      <caption class="vh">The three projects compared</caption>
+      <thead><tr><td></td><th scope="col">Specks</th><th scope="col">Sandsong</th><th scope="col">Super Gemini</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Doing the work</th><td>3,000 specks, each feeling its neighbors</td><td>20,000 to 50,000 grains on a vibrating plate</td><td>Two layers of eight voices, a mod matrix and two sequencers</td></tr>
+        <tr><th scope="row">Built with</th><td>JavaScript and WebGL2</td><td>JavaScript, WebGL and Web Audio</td><td>React, Web Audio and an AudioWorklet filter</td></tr>
+        <tr><th scope="row">Speed test, processor slowed 4 times</th><td>60 frames per second</td><td>60 frames per second</td><td>Not run yet</td></tr>
+        <tr><th scope="row">First visit download</th><td>About 140 KB</td><td>About 300 KB</td><td>About 210 KB</td></tr>
+        <tr><th scope="row">Works offline</th><td>Yes, after one visit</td><td>Yes, after one visit</td><td>No</td></tr>
+        <tr><th scope="row">Your data</th><td>Dishes stay in your browser</td><td>Your voice stays on your device</td><td>Patches stay in your browser</td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+
+<footer data-ground="#08191c">
+  <a class="hello" href="mailto:kyleinspires@proton.me"><span id="hello" class="grain-text"><span data-line>Say hello</span></span><span class="mail">kyleinspires@proton.me</span></a>
+  <p class="small"><span>© 2026 KYLE INSPIRES LLC</span> <span>Also by Kyle Inspires: <a href="https://kyleinspires.github.io/">Unvoiced for Android</a></span> <a href="https://github.com/kyleinspires">GitHub</a></p>
+</footer>
+
+<dialog id="stage" aria-labelledby="stage-name">
+  <div class="stage-bar">
+    <strong id="stage-name">Specks</strong>
+    <a id="stage-out" href="https://kyleinspires.github.io/specks/" target="_blank" rel="noopener">Open in a new tab</a>
+    <button id="stage-close" type="button">Close</button>
+  </div>
+  <div class="stage-body" id="stage-body"><img id="stage-poster" alt=""></div>
+</dialog>
+</body>
+</html>
