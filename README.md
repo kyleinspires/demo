@@ -1,6 +1,6 @@
 # Kyle Inspires: demo page
 
-One page that shows three browser projects, with screenshots, live specimens, and a way to run each project full screen without leaving the page.
+One page that shows four browser projects, with screenshots, live specimens, and a way to run each project full screen without leaving the page.
 
 Live: https://kyleinspires.github.io/demo/
 
@@ -8,6 +8,7 @@ Live: https://kyleinspires.github.io/demo/
 |---|---|---|
 | Specks | https://kyleinspires.github.io/specks/ | https://github.com/kyleinspires/specks |
 | Sandsong | https://kyleinspires.github.io/sandsong/ | https://github.com/kyleinspires/sandsong |
+| Future UI | https://kyleinspires.github.io/futureui/ | https://github.com/kyleinspires/futureui |
 | Super Gemini | https://kyleinspires.github.io/supergemini/ | https://github.com/kyleinspires/supergemini |
 
 ## How it works
@@ -15,7 +16,7 @@ Live: https://kyleinspires.github.io/demo/
 Plain HTML, CSS and JavaScript modules. No build step and no libraries.
 
 - `js/grains.js` draws one swarm of up to 18,000 grains with WebGL2, behind the whole page. As you scroll, the swarm flies to the next part of the page and takes on its behavior.
-- `js/rules.js` holds the small versions of each project's idea: the attraction rule from Specks, the vibrating plate from Sandsong, and an oscillator with a filter from Super Gemini.
+- `js/rules.js` holds the small versions of each project's idea: the attraction rule from Specks, the vibrating plate from Sandsong, a four-dimensional solid from Future UI, and an oscillator with a filter from Super Gemini.
 - `js/main.js` runs the controls and the full screen view. Links such as `/demo/#run-specks` open straight into a project.
 
 The page respects the "reduce motion" setting, has a Pause button, and still reads well without WebGL.

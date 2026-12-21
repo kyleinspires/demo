@@ -1,5 +1,5 @@
 import { Grains } from './grains.js';
-import { SPECIES, figureFor, cutoffAt, Q } from './rules.js';
+import { SPECIES, SOLIDS, figureFor, cutoffAt, Q } from './rules.js';
 
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
@@ -23,6 +23,8 @@ async function wake() {
   grains.add($('dish'), 'dish');
   grains.add($('sandsong-shot'), 'frame', 'gold');
   grains.add($('plate'), 'plate', 'gold');
+  grains.add($('futureui-shot'), 'frame', 'tint');
+  grains.add($('solid'), 'solid');
   grains.add($('supergemini-shot'), 'frame', 'amber');
   grains.add($('scope'), 'scope', 'amber');
   grains.add($('hello'), 'text');
@@ -56,6 +58,24 @@ const watch = new IntersectionObserver((entries) => {
 }, { rootMargin: '-50% 0px -50% 0px' });
 document.querySelectorAll('[data-ground]').forEach((el) => watch.observe(el));
 
+// Change a big screenshot, fading the old one out once the new one is ready.
+function swapShot(img, path, small, alt) {
+  const src = `${path}.webp`;
+  if (img.src.endsWith(src)) return;
+  const old = img.cloneNode();
+  img.srcset = `${path}-sm.webp ${small}w, ${src} 1800w`;
+  img.src = src;
+  img.alt = alt;
+  if (calm.matches) return;
+  old.removeAttribute('id');
+  old.alt = '';
+  old.style.cssText = 'position:absolute;inset:0';
+  img.after(old);
+  img.decode().catch(() => {}).then(() => {
+    old.animate({ opacity: [1, 0] }, { duration: 500, easing: 'ease' }).onfinish = () => old.remove();
+  });
+}
+
 // ---------- Specks: species and the rule ----------
 
 const LETTERS = 'ABCDEF';
@@ -75,24 +95,7 @@ for (const s of SPECIES) {
 function chooseSpecies(s) {
   species = s;
   for (const o of SPECIES) o.button.setAttribute('aria-pressed', String(o === s));
-  const img = $('specks-img');
-  const src = `img/specks-${s.id}.webp`;
-  if (!img.src.endsWith(src)) {
-    const old = img.cloneNode();
-    img.srcset = `img/specks-${s.id}-sm.webp 800w, ${src} 1800w`;
-    img.src = src;
-    img.alt = `Specks running the species ${s.name}. ${s.note}.`;
-    if (!calm.matches) {
-      // Lay the old picture on top and fade it once the new one is ready.
-      old.removeAttribute('id');
-      old.alt = '';
-      old.style.cssText = 'position:absolute;inset:0';
-      img.after(old);
-      img.decode().catch(() => {}).then(() => {
-        old.animate({ opacity: [1, 0] }, { duration: 500, easing: 'ease' }).onfinish = () => old.remove();
-      });
-    }
-  }
+  swapShot($('specks-img'), `img/specks-${s.id}`, 800, `Specks running the species ${s.name}. ${s.note}.`);
   $('specks-shot').href = $('specks-run').href = 'https://kyleinspires.github.io/specks/#d=' + s.code;
   $('dish-name').textContent = s.name;
   setRule([...s.A]);
@@ -200,6 +203,65 @@ setInterval(() => {
   play(NOTES[turn]);
 }, 4200);
 
+// ---------- Future UI: consoles and the solid ----------
+
+const CONSOLES = [
+  ['helm', 'Interplanetary trajectory', '#ffc247'], ['core', 'Antimatter reactor', '#4c9dff'], ['tremor', 'Planetary seismic net', '#ff5226'],
+  ['astro', 'Stellar cartography', '#a99bff'], ['aegis', 'Tactical intercept', '#c2ff2e'], ['vitals', 'Diagnostic biobed', '#3dffc8'],
+  ['cortex', 'Synthetic mind', '#ff4df0'], ['psi', 'Quantum wave chamber', '#f4f6ff'], ['grid', 'Metropolitan control', '#22e6ff'],
+  ['vortex', 'Atmospheric dynamics', '#ff9a3d'], ['babel', 'Signal translator', '#4dff88'], ['hyper', 'Four-dimensional geometry', '#ffffff'],
+].map(([id, about, color]) => ({ id, about, color, name: id[0].toUpperCase() + id.slice(1) }));
+const hex = (c) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16) / 255);
+let shown = CONSOLES[8];
+
+for (const c of CONSOLES) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.style.setProperty('--c', c.color);
+  b.innerHTML = `<img src="img/future-${c.id}-sm.webp" width="640" height="360" alt="" loading="lazy">${c.name}`;
+  b.addEventListener('click', () => chooseConsole(c));
+  c.button = b;
+  $('consoles').append(b);
+}
+
+function chooseConsole(c) {
+  shown = c;
+  for (const o of CONSOLES) o.button.setAttribute('aria-pressed', String(o === c));
+  swapShot($('future-img'), `img/future-${c.id}`, 640, `The ${c.name} console from Future UI: ${c.about}`);
+  $('futureui-shot').href = `https://kyleinspires.github.io/futureui/screens/${c.id}.html`;
+  $('futureui-shot').setAttribute('aria-label', `Run the ${c.name} console`);
+  // The whole section takes on a little of the console's color.
+  const room = $('futureui'), rgb = hex(c.color).map((v, i) => Math.round(v * 13 + [5, 6, 8][i]));
+  room.style.setProperty('--accent', c.color);
+  room.dataset.ground = `rgb(${rgb.join(' ')})`;
+  root.style.setProperty('--future', c.color);
+  if (links.some((a) => a.hash === '#futureui' && a.hasAttribute('aria-current'))) root.style.setProperty('--ground', room.dataset.ground);
+  grains?.setTint(hex(c.color));
+}
+chooseConsole(shown);
+
+for (const [id, { name }] of Object.entries(SOLIDS)) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'btn quiet';
+  b.textContent = name;
+  b.setAttribute('aria-pressed', String(id === 'cell-24'));
+  b.addEventListener('click', () => {
+    for (const o of $('solids').children) o.setAttribute('aria-pressed', String(o === b));
+    grains?.setSolid(id);
+  });
+  $('solids').append(b);
+}
+
+let grip = null;
+$('solid').addEventListener('pointerdown', (e) => { grip = [e.clientX, e.clientY]; $('solid').setPointerCapture(e.pointerId); });
+$('solid').addEventListener('pointermove', (e) => {
+  if (!grip) return;
+  grains?.turnSolid(e.clientX - grip[0], e.clientY - grip[1]);
+  grip = [e.clientX, e.clientY];
+});
+for (const end of ['pointerup', 'pointercancel']) $('solid').addEventListener(end, () => { grip = null; });
+
 // ---------- Super Gemini: shape a wave ----------
 
 const SHAPES = {
@@ -284,7 +346,7 @@ reshape();
 
 // ---------- run a project full screen ----------
 
-const APPS = { specks: 'Specks', sandsong: 'Sandsong', supergemini: 'Super Gemini' };
+const APPS = { specks: 'Specks', sandsong: 'Sandsong', futureui: 'Future UI', supergemini: 'Super Gemini' };
 const stage = $('stage'), poster = $('stage-poster');
 let from = null;
 
@@ -338,10 +400,10 @@ stage.addEventListener('cancel', (e) => { e.preventDefault(); closeStage(); });
 addEventListener('popstate', () => { if (!location.hash.startsWith('#run-')) closeStage(); });
 
 // A link like /demo/#run-specks opens straight into that project.
-const wanted = location.hash.match(/^#run-(specks|sandsong|supergemini)$/)?.[1];
+const wanted = location.hash.match(/^#run-(specks|sandsong|futureui|supergemini)$/)?.[1];
 if (wanted) {
   history.replaceState(null, '', location.pathname);
   openStage(wanted, $(wanted + '-shot').href);
 }
 
-wake().then(() => play(NOTES[turn]));
+wake().then(() => { play(NOTES[turn]); grains?.setTint(hex(shown.color)); });

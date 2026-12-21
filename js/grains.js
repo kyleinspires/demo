@@ -7,9 +7,10 @@
 //   frame  stream around the edge of a screenshot
 //   dish   live by the Specks rule
 //   plate  settle by the Sandsong rule
+//   solid  draw the edges of a four-dimensional shape
 //   scope  trace the wave of a Super Gemini oscillator
 
-import { Life, Plate, Scope, SPECIES, DISH, SCOPE_STEPS } from './rules.js';
+import { Life, Plate, Scope, Solid, SPECIES, DISH, SCOPE_STEPS } from './rules.js';
 
 const VS = `#version 300 es
 precision highp float;
@@ -42,6 +43,7 @@ void main() {
 
 const SAND = [[1, 0.95, 0.84], [1, 0.84, 0.5], [1, 0.95, 0.84], [1, 0.89, 0.66], [0.45, 0.92, 0.82], [1, 0.95, 0.84], [1, 0.84, 0.5], [1, 0.93, 0.78]];
 const AMBER = [[1, 0.64, 0.16], [1, 0.76, 0.36], [0.3, 0.6, 1], [1, 0.64, 0.16], [1, 0.76, 0.36], [0.3, 0.6, 1], [1, 0.64, 0.16], [0.3, 0.6, 1]];
+const DEPTH = [[1, 0.3, 0.66], [1, 0.45, 0.76], [1, 0.66, 0.88], [1, 0.9, 0.98], [0.9, 0.96, 1], [0.62, 0.86, 1], [0.4, 0.76, 1], [0.26, 0.66, 1]];
 const GOLD = SAND.map((_, i) => (i % 3 ? [1, 0.8, 0.42] : [1, 0.89, 0.62]));
 
 export class Grains {
@@ -72,6 +74,8 @@ export class Grains {
     this.life = new Life(this.leaders);
     this.plate = new Plate(this.max);
     this.scope = new Scope();
+    this.solid = new Solid();
+    this.tint = [0.13, 0.9, 1];
     this.shake = 0;
     this.species = SPECIES[0];
     this.colors = new Float32Array(24);
@@ -157,6 +161,17 @@ export class Grains {
     this.dirty = true;
   }
 
+  setTint(rgb) { this.tint = rgb; this.paint(); this.dirty = true; }
+
+  setSolid(id) { this.solid.set(id); this.launch(0.7); this.dirty = true; }
+
+  turnSolid(dx, dy) {
+    this.solid.turn(0, 2, dx * 0.007);
+    this.solid.turn(1, 3, dy * 0.007);
+    this.solid.project();
+    this.dirty = true;
+  }
+
   setWave(...how) { this.scope.set(...how); this.dirty = true; }
 
   setFigure(f) { this.plate.setFigure(f); this.shake = 1; this.dirty = true; }
@@ -187,10 +202,11 @@ export class Grains {
     if (!a) return;
     const living = a.type === 'dish' || a.look === 'species';
     const n = living ? this.species.n : 8;
-    const set = living ? this.species.colors : a.look === 'gold' ? GOLD : a.look === 'amber' ? AMBER : SAND;
+    const tinted = [0, 0.35, 0, 0.7, 0, 0.15, 0.5, 0].map((k) => this.tint.map((v) => v + (1 - v) * k));
+    const set = a.type === 'solid' ? DEPTH : a.look === 'tint' ? tinted : living ? this.species.colors : a.look === 'gold' ? GOLD : a.look === 'amber' ? AMBER : SAND;
     for (let i = 0; i < this.max; i++) this.kind[i] = (i % this.leaders) % n;
     for (let c = 0; c < 8; c++) this.goal.set(set[c % set.length], c * 3);
-    this.gainGoal = { text: 1.5, frame: 0.7, dish: 0.62, plate: 1.15, scope: 1 }[a.type];
+    this.gainGoal = { text: 1.5, frame: 0.7, dish: 0.62, plate: 1.15, scope: 1, solid: 0.95 }[a.type];
     this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.kindBuf);
     this.gl.bufferData(this.gl.ARRAY_BUFFER, this.kind, this.gl.DYNAMIC_DRAW);
   }
@@ -267,6 +283,7 @@ export class Grains {
         this.plate.step(this.shake, dt);
       }
       if (a.type === 'scope') this.scope.step(dt);
+      if (a.type === 'solid') this.solid.step(dt);
     }
     this.place(dt, now / 1000);
     const k = this.moving ? 1 - Math.exp(-dt * 4) : 1;
@@ -306,6 +323,7 @@ export class Grains {
     const wave = ((time * 0.16) % 1.6) * w - 0.3 * w, size = a.scale || 1;
     const corner = 14, side = w - 2 * corner, rise = h - 2 * corner, arc = 34;
     const spread = Math.min(20, 6 + w * 0.012);
+    const solid = this.solid, edges = solid.edges, span = Math.min(w, h) * 0.6;
     const loop = 2 * (side + rise) + 4 * arc;
     const mx = this.pointer.x + scrollX, my = this.pointer.y + scrollY;
     const push = move && this.pointer.on && (type === 'text' || type === 'dish' || type === 'plate' || type === 'scope');
@@ -330,6 +348,12 @@ export class Grains {
       } else if (type === 'plate') {
         tx = left + plate[2 * i] * w;
         ty = top + plate[2 * i + 1] * h;
+      } else if (type === 'solid') {
+        const e = edges[i % edges.length], t = (((i / edges.length) | 0) * 0.61803399 + q * 0.04) % 1, a0 = e[0], b0 = e[1];
+        tx = ringX + (solid.x[a0] + (solid.x[b0] - solid.x[a0]) * t) * span + (q - 0.5) * 1.4;
+        ty = ringY + (solid.y[a0] + (solid.y[b0] - solid.y[a0]) * t) * span + (gauss[i] - 0.5) * 1.4;
+        const deep = (solid.w[a0] + (solid.w[b0] - solid.w[a0]) * t + 1) * 4;
+        this.kind[i] = deep < 0 ? 0 : deep > 7 ? 7 : deep | 0;
       } else if (type === 'scope') {
         const strand = this.kind[i] % 7, along = ((i * 0.75487766) % 1) * cycles, cyc = along | 0;
         const j = ((along - cyc) * SCOPE_STEPS) | 0;
@@ -397,6 +421,10 @@ export class Grains {
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.posBuf);
     gl.bufferData(gl.ARRAY_BUFFER, this.pos.subarray(0, this.count * 2), gl.STREAM_DRAW);
+    if (this.active.type === 'solid') { // color follows depth, so it changes every frame
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.kindBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, this.kind, gl.DYNAMIC_DRAW);
+    }
     gl.uniform2f(u.uView, this.w, this.h);
     gl.uniform1f(u.uScroll, scrollY);
     gl.uniform3fv(u.uColors, this.colors);
