@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kyle Inspires</title>
-<meta name="description" content="Specks, Sandsong, Future UI and Super Gemini: four small worlds that run in your browser.">
+<meta name="description" content="Future UI, Sandsong, Specks and Super Gemini: four small worlds that run in your browser.">
 <meta name="theme-color" content="#08191c">
 <meta name="color-scheme" content="dark">
 <link rel="canonical" href="https://kyleinspires.github.io/demo/">
@@ -34,9 +34,9 @@
 <header class="bar">
   <a class="brand" href="#top">Kyle Inspires</a>
   <nav aria-label="Sections">
-    <a href="#specks">Specks</a>
-    <a href="#sandsong">Sandsong</a>
     <a href="#futureui">Future UI</a>
+    <a href="#sandsong">Sandsong</a>
+    <a href="#specks">Specks</a>
     <a href="#supergemini"><span class="roomy">Super </span>Gemini</a>
   </nav>
   <button id="motion" class="motion" type="button" hidden>Pause</button>
@@ -48,15 +48,15 @@
     <div class="hero-foot">
       <p class="lead">Four small worlds that run in your browser.</p>
       <ul class="picks">
-        <li><a href="#specks">
-          <img src="img/specks-vitrovora-sm.webp" width="800" height="500" alt="">
-          <span><b>Specks</b> A living petri dish</span></a></li>
-        <li><a href="#sandsong">
-          <img src="img/sandsong-gold-sm.webp" width="800" height="500" alt="">
-          <span><b>Sandsong</b> See your voice in sand</span></a></li>
         <li><a href="#futureui">
           <img src="img/future-grid-sm.webp" width="640" height="360" alt="">
           <span><b>Future UI</b> Consoles from the future</span></a></li>
+        <li><a href="#sandsong">
+          <img src="img/sandsong-gold-sm.webp" width="800" height="500" alt="">
+          <span><b>Sandsong</b> See your voice in sand</span></a></li>
+        <li><a href="#specks">
+          <img src="img/specks-vitrovora-sm.webp" width="800" height="500" alt="">
+          <span><b>Specks</b> A living petri dish</span></a></li>
         <li><a href="#supergemini">
           <img src="img/gemini-thumb.webp" width="800" height="500" alt="">
           <span><b>Super Gemini</b> A full synthesizer</span></a></li>
@@ -64,41 +64,33 @@
     </div>
   </section>
 
-  <section id="specks" class="project specks" data-ground="#040c10" aria-labelledby="specks-h">
+  <section id="futureui" class="project future" data-ground="#06090c" aria-labelledby="future-h">
     <div class="intro">
-      <h2 id="specks-h">Specks</h2>
+      <h2 id="future-h">Future UI</h2>
       <div>
-        <p class="lead">A living petri dish. Simple rules, and creatures nobody scripted.</p>
+        <p class="lead">Twelve working consoles from the future.</p>
         <p class="actions">
-          <a class="btn" id="specks-run" data-run="specks" href="https://kyleinspires.github.io/specks/">Run Specks</a>
-          <a class="btn quiet" href="https://github.com/kyleinspires/specks">Source</a>
+          <a class="btn" data-run="futureui" href="https://kyleinspires.github.io/futureui/">Run Future UI</a>
+          <a class="btn quiet" href="https://github.com/kyleinspires/futureui">Source</a>
         </p>
       </div>
     </div>
 
     <figure class="stage-shot">
-      <a class="shot" id="specks-shot" data-run="specks" href="https://kyleinspires.github.io/specks/" aria-label="Run this dish">
-        <img id="specks-img" src="img/specks-vitrovora.webp" srcset="img/specks-vitrovora-sm.webp 800w, img/specks-vitrovora.webp 1800w" sizes="(min-width: 1240px) 1160px, 94vw" width="1800" height="1125" alt="Specks running the species Vitrovora undulata: small glowing whirls of green, pink and gold on black">
+      <a class="shot" id="futureui-shot" data-run="futureui" href="https://kyleinspires.github.io/futureui/screens/grid.html" aria-label="Run the Grid console">
+        <img id="future-img" src="img/future-grid.webp" srcset="img/future-grid-sm.webp 640w, img/future-grid.webp 1800w" sizes="(min-width: 1240px) 1160px, 94vw" loading="lazy" width="1800" height="1012" alt="The Grid console from Future UI: Metropolitan control">
       </a>
     </figure>
-    <div class="species" id="species" role="group" aria-label="Choose a species"></div>
+    <div class="consoles" id="consoles" role="group" aria-label="Choose a console"></div>
 
     <div class="try">
-      <div class="dish" id="dish" role="img" aria-label="A small live dish running the chosen species"></div>
+      <div class="solid" id="solid" role="img" aria-label="A four-dimensional shape turning, drawn in grains"></div>
       <div class="try-text">
-        <h3>Change the rule</h3>
-        <p><i id="dish-name">Vitrovora undulata</i>, live. Press a square to change who chases whom.</p>
-        <div class="grid-wrap"><table id="grid"><caption class="vh">Attraction between species</caption></table></div>
-        <p class="key"><span class="k pull">pulls closer</span><span class="k push">pushes away</span></p>
-        <p class="actions"><button class="btn quiet" id="shuffle" type="button">Shuffle</button><button class="btn quiet" id="reset" type="button">Reset</button></p>
+        <h3>Turn the fourth dimension</h3>
+        <p>Drag the shape.</p>
+        <p class="actions" id="solids" role="group" aria-label="Shape"></p>
       </div>
     </div>
-
-    <ul class="phones">
-      <li><img src="img/specks-phone.webp" loading="lazy" width="640" height="1386" alt="Specks on a phone, with buttons for New, Mutate, Save and Share"><p>Stir it</p></li>
-      <li><img src="img/specks-phone-collection.webp" loading="lazy" width="640" height="1386" alt="My Collection in Specks, showing founder species with their Latin names"><p>Collect them</p></li>
-      <li><img src="img/specks-phone-lab.webp" loading="lazy" width="640" height="1386" alt="The Lab in Specks, with sliders and an attraction grid"><p>Tinker in the Lab</p></li>
-    </ul>
   </section>
 
   <section id="sandsong" class="project sandsong" data-ground="#0a1230" aria-labelledby="sandsong-h">
@@ -137,33 +129,41 @@
     </div>
   </section>
 
-  <section id="futureui" class="project future" data-ground="#06090c" aria-labelledby="future-h">
+  <section id="specks" class="project specks" data-ground="#040c10" aria-labelledby="specks-h">
     <div class="intro">
-      <h2 id="future-h">Future UI</h2>
+      <h2 id="specks-h">Specks</h2>
       <div>
-        <p class="lead">Twelve working consoles from the future.</p>
+        <p class="lead">A living petri dish. Simple rules, and creatures nobody scripted.</p>
         <p class="actions">
-          <a class="btn" data-run="futureui" href="https://kyleinspires.github.io/futureui/">Run Future UI</a>
-          <a class="btn quiet" href="https://github.com/kyleinspires/futureui">Source</a>
+          <a class="btn" id="specks-run" data-run="specks" href="https://kyleinspires.github.io/specks/">Run Specks</a>
+          <a class="btn quiet" href="https://github.com/kyleinspires/specks">Source</a>
         </p>
       </div>
     </div>
 
     <figure class="stage-shot">
-      <a class="shot" id="futureui-shot" data-run="futureui" href="https://kyleinspires.github.io/futureui/screens/grid.html" aria-label="Run the Grid console">
-        <img id="future-img" src="img/future-grid.webp" srcset="img/future-grid-sm.webp 640w, img/future-grid.webp 1800w" sizes="(min-width: 1240px) 1160px, 94vw" loading="lazy" width="1800" height="1012" alt="The Grid console from Future UI: Metropolitan control">
+      <a class="shot" id="specks-shot" data-run="specks" href="https://kyleinspires.github.io/specks/" aria-label="Run this dish">
+        <img id="specks-img" src="img/specks-vitrovora.webp" srcset="img/specks-vitrovora-sm.webp 800w, img/specks-vitrovora.webp 1800w" sizes="(min-width: 1240px) 1160px, 94vw" width="1800" height="1125" alt="Specks running the species Vitrovora undulata: small glowing whirls of green, pink and gold on black">
       </a>
     </figure>
-    <div class="consoles" id="consoles" role="group" aria-label="Choose a console"></div>
+    <div class="species" id="species" role="group" aria-label="Choose a species"></div>
 
     <div class="try">
-      <div class="solid" id="solid" role="img" aria-label="A four-dimensional shape turning, drawn in grains"></div>
+      <div class="dish" id="dish" role="img" aria-label="A small live dish running the chosen species"></div>
       <div class="try-text">
-        <h3>Turn the fourth dimension</h3>
-        <p>Drag the shape.</p>
-        <p class="actions" id="solids" role="group" aria-label="Shape"></p>
+        <h3>Change the rule</h3>
+        <p><i id="dish-name">Vitrovora undulata</i>, live. Press a square to change who chases whom.</p>
+        <div class="grid-wrap"><table id="grid"><caption class="vh">Attraction between species</caption></table></div>
+        <p class="key"><span class="k pull">pulls closer</span><span class="k push">pushes away</span></p>
+        <p class="actions"><button class="btn quiet" id="shuffle" type="button">Shuffle</button><button class="btn quiet" id="reset" type="button">Reset</button></p>
       </div>
     </div>
+
+    <ul class="phones">
+      <li><img src="img/specks-phone.webp" loading="lazy" width="640" height="1386" alt="Specks on a phone, with buttons for New, Mutate, Save and Share"><p>Stir it</p></li>
+      <li><img src="img/specks-phone-collection.webp" loading="lazy" width="640" height="1386" alt="My Collection in Specks, showing founder species with their Latin names"><p>Collect them</p></li>
+      <li><img src="img/specks-phone-lab.webp" loading="lazy" width="640" height="1386" alt="The Lab in Specks, with sliders and an attraction grid"><p>Tinker in the Lab</p></li>
+    </ul>
   </section>
 
   <section id="supergemini" class="project gemini" data-ground="#170e09" aria-labelledby="gemini-h">

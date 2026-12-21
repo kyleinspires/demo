@@ -6,9 +6,9 @@ Live: https://kyleinspires.github.io/demo/
 
 | Project | Live | Source |
 |---|---|---|
-| Specks | https://kyleinspires.github.io/specks/ | https://github.com/kyleinspires/specks |
-| Sandsong | https://kyleinspires.github.io/sandsong/ | https://github.com/kyleinspires/sandsong |
 | Future UI | https://kyleinspires.github.io/futureui/ | https://github.com/kyleinspires/futureui |
+| Sandsong | https://kyleinspires.github.io/sandsong/ | https://github.com/kyleinspires/sandsong |
+| Specks | https://kyleinspires.github.io/specks/ | https://github.com/kyleinspires/specks |
 | Super Gemini | https://kyleinspires.github.io/supergemini/ | https://github.com/kyleinspires/supergemini |
 
 ## How it works
