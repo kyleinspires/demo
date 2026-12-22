@@ -1,5 +1,6 @@
 import { Grains } from './grains.js';
-import { SPECIES, SOLIDS, figureFor, cutoffAt, Q } from './rules.js';
+import { SPECIES } from './dish.js';
+import { SOLIDS, figureFor, cutoffAt, Q } from './rules.js';
 
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
@@ -43,20 +44,19 @@ function setMotion(on) {
 }
 $('motion').addEventListener('click', () => setMotion(!grains.moving));
 
-// ---------- background color and current section ----------
+// ---------- current section ----------
 
 const links = [...document.querySelectorAll('.bar nav a')];
 const watch = new IntersectionObserver((entries) => {
   for (const e of entries) {
     if (!e.isIntersecting) continue;
-    root.style.setProperty('--ground', e.target.dataset.ground);
     for (const a of links) {
       if (a.hash === '#' + e.target.id) a.setAttribute('aria-current', 'true');
       else a.removeAttribute('aria-current');
     }
   }
 }, { rootMargin: '-50% 0px -50% 0px' });
-document.querySelectorAll('[data-ground]').forEach((el) => watch.observe(el));
+document.querySelectorAll('main > section, footer').forEach((el) => watch.observe(el));
 
 // Change a big screenshot, fading the old one out once the new one is ready.
 function swapShot(img, path, small, alt) {
@@ -76,78 +76,68 @@ function swapShot(img, path, small, alt) {
   });
 }
 
-// ---------- Specks: species and the rule ----------
+// ---------- Specks: dishes and their creatures ----------
 
-const LETTERS = 'ABCDEF';
+// A button with a small picture and a name, for choosing a dish or a console.
+function tile(src, width, height, name, color, pick) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  if (color) b.style.setProperty('--c', color);
+  b.innerHTML = `<img src="${src}" width="${width}" height="${height}" alt="" loading="lazy">${name}`;
+  b.addEventListener('click', pick);
+  return b;
+}
+
 let species = SPECIES[0];
-let rule = [...species.A];
 const css = (c) => `rgb(${c.map((v) => Math.round(v * 255)).join(' ')})`;
 
 for (const s of SPECIES) {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.innerHTML = `<img src="img/specks-${s.id}-sm.webp" width="800" height="500" alt="" loading="lazy"><i>${s.name}</i>`;
-  b.addEventListener('click', () => chooseSpecies(s));
-  s.button = b;
-  $('species').append(b);
+  s.button = tile(`img/specks-${s.id}-sm.webp`, 800, 500, `<i>${s.name}</i>`, '', () => chooseSpecies(s));
+  $('species').append(s.button);
 }
 
 function chooseSpecies(s) {
   species = s;
   for (const o of SPECIES) o.button.setAttribute('aria-pressed', String(o === s));
-  swapShot($('specks-img'), `img/specks-${s.id}`, 800, `Specks running the species ${s.name}. ${s.note}.`);
+  swapShot($('specks-img'), `img/specks-${s.id}`, 800, `Specks running the dish ${s.name}. ${s.note}.`);
   $('specks-shot').href = $('specks-run').href = 'https://kyleinspires.github.io/specks/#d=' + s.code;
-  $('dish-name').textContent = s.name;
-  setRule([...s.A]);
+  $('specks-name').textContent = s.name;
+  $('specks-about').textContent = s.note + '.';
+  if (!grains) return;
+  grains.dish.open(s);
+  dishChanged('', true);
 }
 
-function setRule(A) {
-  rule = A;
-  drawGrid();
-  grains?.setSpecies({ ...species, A: rule });
+// Say who is in the live dish, and what just happened to them.
+function dishChanged(news, launch) {
+  grains.dishChanged(launch);
+  $('dish-news').textContent = news;
+  $('dish-name').textContent = grains.dish.name;
+  count();
 }
 
-function drawGrid() {
-  const n = species.n, table = $('grid');
-  const dot = (i) => `<span class="dot" style="--c:${css(species.colors[i])}"></span><span class="vh">Species ${LETTERS[i]}</span>`;
-  table.querySelectorAll('thead, tbody').forEach((e) => e.remove());
-  const head = table.createTHead().insertRow();
-  head.insertCell();
-  for (let i = 0; i < n; i++) head.insertAdjacentHTML('beforeend', `<th scope="col">${dot(i)}</th>`);
-  const body = table.createTBody();
-  for (let r = 0; r < n; r++) {
-    const row = body.insertRow();
-    row.insertAdjacentHTML('beforeend', `<th scope="row">${dot(r)}</th>`);
-    for (let c = 0; c < n; c++) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      paintCell(b, r, c);
-      b.addEventListener('click', () => {
-        const k = r * n + c;
-        rule[k] = Math.abs(rule[k]) < 0.25 ? 0.8 : -rule[k];
-        paintCell(b, r, c);
-        if (grains) { grains.life.A[k] = rule[k]; grains.dirty = true; }
-      });
-      row.insertCell().append(b);
-    }
-  }
+function count() {
+  $('census').innerHTML = grains.dish.census().slice(0, 8)
+    .map((k) => `<li><span class="dot" style="--c:${css(k.color)}"></span>${k.kind[0].toUpperCase() + k.kind.slice(1)}<b>${k.count}</b></li>`).join('');
 }
+setInterval(() => { if (grains?.moving && !grains.asleep && !document.hidden && grains.active?.type === 'dish') count(); }, 1500);
 
-function paintCell(b, r, c) {
-  const v = rule[r * species.n + c];
-  b.style.setProperty('--tone', v >= 0 ? '#1f78c4' : '#b4541a');
-  b.style.setProperty('--amt', Math.round(15 + Math.abs(v) * 85) + '%');
-  b.textContent = (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(1);
-  b.setAttribute('aria-label', `${LETTERS[r]} toward ${LETTERS[c]}: ${v >= 0 ? 'pulls closer' : 'pushes away'}, ${Math.abs(v).toFixed(1)}`);
-}
-
-$('shuffle').addEventListener('click', () => {
-  setRule(rule.map((_, i) => {
-    const same = i % (species.n + 1) === 0; // like tends to seek like, which helps bodies form
-    return Math.round((same ? Math.random() * 0.9 : Math.random() * 2 - 1) * 100) / 100;
-  }));
+$('mutate').addEventListener('click', () => {
+  if (!grains) return;
+  const news = grains.dish.mutate();
+  dishChanged(news.length ? news.join('. ') + '.' : 'A small change this time.', false);
 });
-$('reset').addEventListener('click', () => setRule([...species.A]));
+$('feed').addEventListener('click', () => feed(0.2 + Math.random() * 0.6, 0.25 + Math.random() * 0.5));
+$('reset').addEventListener('click', () => { if (grains) { grains.dish.reset(); dishChanged('', true); } });
+
+function feed(u, v) {
+  if (!grains) return;
+  grains.dish.feed(u, v);
+  grains.dirty = true;
+}
+const inDish = (e) => { const r = $('dish').getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+$('dish').addEventListener('click', (e) => feed(...inDish(e)));
+$('dish').addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') grains?.dish.beckon(...inDish(e)); });
 chooseSpecies(species);
 
 // ---------- Sandsong: the keys ----------
@@ -206,22 +196,25 @@ setInterval(() => {
 // ---------- Future UI: consoles and the solid ----------
 
 const CONSOLES = [
-  ['helm', 'Interplanetary trajectory', '#ffc247'], ['core', 'Antimatter reactor', '#4c9dff'], ['tremor', 'Planetary seismic net', '#ff5226'],
-  ['astro', 'Stellar cartography', '#a99bff'], ['aegis', 'Tactical intercept', '#c2ff2e'], ['vitals', 'Diagnostic biobed', '#3dffc8'],
-  ['cortex', 'Synthetic mind', '#ff4df0'], ['psi', 'Quantum wave chamber', '#f4f6ff'], ['grid', 'Metropolitan control', '#22e6ff'],
-  ['vortex', 'Atmospheric dynamics', '#ff9a3d'], ['babel', 'Signal translator', '#4dff88'], ['hyper', 'Four-dimensional geometry', '#ffffff'],
-].map(([id, about, color]) => ({ id, about, color, name: id[0].toUpperCase() + id.slice(1) }));
+  ['helm', 'Interplanetary trajectory', '#ffc247', 'Real planetary orbits and a live Lambert solver. Choose a launch window and fly it.'],
+  ['core', 'Antimatter reactor', '#4c9dff', 'A plasma model that you can balance, overdrive, scram or lose altogether.'],
+  ['tremor', 'Planetary seismic net', '#ff5226', 'Today’s actual earthquakes from the USGS, with wavefronts crossing the globe to real stations.'],
+  ['astro', 'Stellar cartography', '#a99bff', '2,685 real stars in three dimensions. Leave Sol and watch the constellations fall apart.'],
+  ['aegis', 'Tactical intercept', '#c2ff2e', 'Inbound raiders, live firing solutions and a shield grid that wants more power than you have.'],
+  ['vitals', 'Diagnostic biobed', '#3dffc8', 'A body scanned layer by layer, with a heart that answers to exertion and medication.'],
+  ['cortex', 'Synthetic mind', '#ff4df0', 'A neural network that is really learning, right now. Paint it a new problem.'],
+  ['psi', 'Quantum wave chamber', '#f4f6ff', 'The Schrödinger equation solved live. Launch a particle, draw walls, then collapse it.'],
+  ['grid', 'Metropolitan control', '#22e6ff', 'A night city with thousands of routed vehicles and a power grid that you can take down.'],
+  ['vortex', 'Atmospheric dynamics', '#ff9a3d', 'A spinning planet’s jet streams from the vorticity equation. Drag to seed a cyclone.'],
+  ['babel', 'Signal translator', '#4dff88', 'Tune through the static, lock a carrier and watch an alien script crack letter by letter.'],
+  ['hyper', 'Four-dimensional geometry', '#ffffff', 'Regular solids that only exist in four dimensions, turned through six planes at once.'],
+].map(([id, about, color, more]) => ({ id, about, color, more, name: id[0].toUpperCase() + id.slice(1) }));
 const hex = (c) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16) / 255);
 let shown = CONSOLES[8];
 
 for (const c of CONSOLES) {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.style.setProperty('--c', c.color);
-  b.innerHTML = `<img src="img/future-${c.id}-sm.webp" width="640" height="360" alt="" loading="lazy">${c.name}`;
-  b.addEventListener('click', () => chooseConsole(c));
-  c.button = b;
-  $('consoles').append(b);
+  c.button = tile(`img/future-${c.id}-sm.webp`, 640, 360, c.name, c.color, () => chooseConsole(c));
+  $('consoles').append(c.button);
 }
 
 function chooseConsole(c) {
@@ -230,12 +223,8 @@ function chooseConsole(c) {
   swapShot($('future-img'), `img/future-${c.id}`, 640, `The ${c.name} console from Future UI: ${c.about}`);
   $('futureui-shot').href = `https://kyleinspires.github.io/futureui/screens/${c.id}.html`;
   $('futureui-shot').setAttribute('aria-label', `Run the ${c.name} console`);
-  // The whole section takes on a little of the console's color.
-  const room = $('futureui'), rgb = hex(c.color).map((v, i) => Math.round(v * 13 + [5, 6, 8][i]));
-  room.style.setProperty('--accent', c.color);
-  room.dataset.ground = `rgb(${rgb.join(' ')})`;
-  root.style.setProperty('--future', c.color);
-  if (links.some((a) => a.hash === '#futureui' && a.hasAttribute('aria-current'))) root.style.setProperty('--ground', room.dataset.ground);
+  $('future-name').textContent = `${c.name}, ${c.about.toLowerCase()}`;
+  $('future-about').textContent = c.more;
   grains?.setTint(hex(c.color));
 }
 chooseConsole(shown);
@@ -350,7 +339,7 @@ const APPS = { specks: 'Specks', sandsong: 'Sandsong', futureui: 'Future UI', su
 const stage = $('stage'), poster = $('stage-poster');
 let from = null;
 
-// Grow the screenshot into the full screen view, and back again.
+// Grow the screenshot into the full screen view.
 function morph(change, a, b) {
   if (!document.startViewTransition || calm.matches) { change(); return Promise.resolve(); }
   a.style.viewTransitionName = 'shot';
@@ -386,7 +375,7 @@ function closeStage() {
   $('stage-body').querySelector('iframe')?.remove(); // also stops its sound and microphone
   if (location.hash.startsWith('#run-')) history.replaceState(null, '', location.pathname + location.search);
   if (grains) { grains.asleep = false; grains.dirty = true; }
-  morph(() => stage.close(), poster, from);
+  stage.close(); // no animation here: shrinking back crashes WebKit
 }
 
 document.addEventListener('click', (e) => {
@@ -406,4 +395,10 @@ if (wanted) {
   openStage(wanted, $(wanted + '-shot').href);
 }
 
-wake().then(() => { play(NOTES[turn]); grains?.setTint(hex(shown.color)); });
+wake().then(() => {
+  play(NOTES[turn]);
+  if (!grains) return;
+  grains.setTint(hex(shown.color));
+  grains.dish.open(species);
+  dishChanged('', false);
+});

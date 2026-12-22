@@ -5,12 +5,13 @@
 // of the screen, every grain flies there and takes on that anchor's behavior:
 //   text   spell the words in the element
 //   frame  stream around the edge of a screenshot
-//   dish   live by the Specks rule
+//   dish   become the creatures of a Specks dish
 //   plate  settle by the Sandsong rule
 //   solid  draw the edges of a four-dimensional shape
 //   scope  trace the wave of a Super Gemini oscillator
 
-import { Life, Plate, Scope, Solid, SPECIES, DISH, SCOPE_STEPS } from './rules.js';
+import { Plate, Scope, Solid, SCOPE_STEPS } from './rules.js';
+import { Dish, SPECIES } from './dish.js';
 
 const VS = `#version 300 es
 precision highp float;
@@ -26,6 +27,7 @@ void main() {
   vec2 p = vec2(aPos.x, aPos.y - uScroll) / uView * 2.0 - 1.0;
   gl_Position = vec4(p.x, -p.y, 0.0, 1.0);
   gl_PointSize = uSize * (0.7 + 0.6 * aSeed);
+  if (aKind > 7.5) { gl_Position = vec4(2.0, 2.0, 0.0, 1.0); vColor = vec3(0.0); return; } // out of sight
   vColor = uColors[int(aKind + 0.5)] * (0.6 + 0.4 * aSeed);
 }`;
 const FS = `#version 300 es
@@ -41,10 +43,12 @@ void main() {
   o = vec4(vColor * a, min(a, 1.0) * uCover);
 }`;
 
-const SAND = [[1, 0.95, 0.84], [1, 0.84, 0.5], [1, 0.95, 0.84], [1, 0.89, 0.66], [0.45, 0.92, 0.82], [1, 0.95, 0.84], [1, 0.84, 0.5], [1, 0.93, 0.78]];
-const AMBER = [[1, 0.64, 0.16], [1, 0.76, 0.36], [0.3, 0.6, 1], [1, 0.64, 0.16], [1, 0.76, 0.36], [0.3, 0.6, 1], [1, 0.64, 0.16], [0.3, 0.6, 1]];
+// Words run from cool to warm, left to right.
+const WORDS = [[0.36, 0.78, 1], [0.5, 0.84, 1], [0.7, 0.91, 1], [0.93, 0.97, 1], [1, 0.95, 0.87], [1, 0.86, 0.66], [1, 0.76, 0.48], [1, 0.66, 0.36]];
+const AMBER = [[1, 0.62, 0.3], [1, 0.76, 0.46], [0.42, 0.66, 1], [1, 0.62, 0.3], [1, 0.76, 0.46], [0.42, 0.66, 1], [1, 0.62, 0.3], [0.42, 0.66, 1]];
 const DEPTH = [[1, 0.3, 0.66], [1, 0.45, 0.76], [1, 0.66, 0.88], [1, 0.9, 0.98], [0.9, 0.96, 1], [0.62, 0.86, 1], [0.4, 0.76, 1], [0.26, 0.66, 1]];
-const GOLD = SAND.map((_, i) => (i % 3 ? [1, 0.8, 0.42] : [1, 0.89, 0.62]));
+const GOLD = WORDS.map((_, i) => (i % 3 ? [1, 0.8, 0.42] : [1, 0.89, 0.62]));
+const HIDDEN = 8;
 
 export class Grains {
   constructor(canvas) {
@@ -55,7 +59,6 @@ export class Grains {
     const small = Math.min(innerWidth, innerHeight) < 600;
     this.max = small ? 9000 : 18000;
     this.count = this.max;
-    this.leaders = small ? 900 : 1200;
 
     const f32 = () => new Float32Array(this.max);
     this.pos = new Float32Array(this.max * 2);
@@ -71,13 +74,13 @@ export class Grains {
       this.pos[2 * i + 1] = scrollY + Math.random() * innerHeight * 1.2;
     }
 
-    this.life = new Life(this.leaders);
+    this.dish = new Dish();
     this.plate = new Plate(this.max);
     this.scope = new Scope();
     this.solid = new Solid();
     this.tint = [0.13, 0.9, 1];
     this.shake = 0;
-    this.species = SPECIES[0];
+    this.dishColors = SPECIES[0].colors;
     this.colors = new Float32Array(24);
     this.goal = new Float32Array(24);
     this.gain = 0; this.gainGoal = 1;
@@ -152,12 +155,11 @@ export class Grains {
 
   setMoving(on) { this.moving = on; this.dirty = true; }
 
-  setSpecies(s) {
-    this.species = s;
-    this.life.setSpecies(s);
-    this.life.scatter();
+  // Call after the dish has changed. launch = fly to the new places.
+  dishChanged(launch) {
+    this.dishColors = this.dish.colors;
     this.paint();
-    this.launch(0.7);
+    if (launch) this.launch(0.7);
     this.dirty = true;
   }
 
@@ -204,12 +206,13 @@ export class Grains {
     const a = this.active;
     if (!a) return;
     const living = a.type === 'dish' || a.look === 'species';
-    const n = living ? this.species.n : 8;
+    const n = living ? this.dishColors.length : 8;
     const tinted = [0, 0.35, 0, 0.7, 0, 0.15, 0.5, 0].map((k) => this.tint.map((v) => v + (1 - v) * k));
-    const set = a.type === 'solid' ? DEPTH : a.look === 'tint' ? tinted : living ? this.species.colors : a.look === 'gold' ? GOLD : a.look === 'amber' ? AMBER : SAND;
-    for (let i = 0; i < this.max; i++) this.kind[i] = (i % this.leaders) % n;
+    const set = a.type === 'solid' ? DEPTH : a.look === 'tint' ? tinted : living ? this.dishColors : a.look === 'gold' ? GOLD : a.look === 'amber' ? AMBER : WORDS;
+    const across = a.type === 'text' && a.points && a.width;
+    for (let i = 0; i < this.max; i++) this.kind[i] = across ? Math.max(0, Math.min(7, Math.floor((a.points[2 * i] / across) * 8 + this.seed[i] * 1.6 - 0.8))) : i % n;
     for (let c = 0; c < 8; c++) this.goal.set(set[c % set.length], c * 3);
-    this.gainGoal = { text: 1.5, frame: 0.7, dish: 0.62, plate: 1.15, scope: 1, solid: 0.95 }[a.type];
+    this.gainGoal = { text: 1.35, frame: 0.55, dish: 1.5, plate: 1.15, scope: 1, solid: 0.95 }[a.type];
     this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.kindBuf);
     this.gl.bufferData(this.gl.ARRAY_BUFFER, this.kind, this.gl.DYNAMIC_DRAW);
   }
@@ -255,12 +258,22 @@ export class Grains {
     }
     a.scale = Math.min(1.5, parseFloat(getComputedStyle(a.el).fontSize) / 170);
     const pts = new Float32Array(this.max * 2);
+    a.width = W;
     if (!fill.length) return pts;
+    // An evenly spread sequence, keeping the points that land inside a letter.
+    let k = Math.random() * 1000 | 0;
     for (let i = 0; i < this.max; i++) {
-      const from = i % 5 < 2 ? edge : fill;
-      const k = ((Math.random() * from.length) / 2 | 0) * 2;
-      pts[2 * i] = from[k] + Math.random();
-      pts[2 * i + 1] = from[k + 1] + Math.random();
+      if (i % 6 === 0) {
+        const e = ((Math.random() * edge.length) / 2 | 0) * 2;
+        pts[2 * i] = edge[e] + Math.random();
+        pts[2 * i + 1] = edge[e + 1] + Math.random();
+        continue;
+      }
+      let x, y;
+      do { k++; x = ((k * 0.7548776662) % 1) * W; y = ((k * 0.5698402910) % 1) * H; } while (px[((y | 0) * W + (x | 0)) * 4 + 3] < 128);
+      // A little wobble hides the pattern.
+      pts[2 * i] = x + (Math.random() - 0.5) * 2.6;
+      pts[2 * i + 1] = y + (Math.random() - 0.5) * 2.6;
     }
     return pts;
   }
@@ -280,7 +293,7 @@ export class Grains {
     } else {
       this.clock += dt;
       this.pace(raw);
-      if (a.type === 'dish') { this.life.step(dt / 2); this.life.step(dt / 2); }
+      if (a.type === 'dish') this.dish.step(dt);
       if (a.type === 'plate') {
         this.shake += (0.32 - this.shake) * (1 - Math.exp(-dt / 1.1));
         this.plate.step(this.shake, dt);
@@ -300,7 +313,7 @@ export class Grains {
   settle() {
     this.clock = 99;
     this.ox.fill(0); this.oy.fill(0); this.ovx.fill(0); this.ovy.fill(0);
-    if (this.active.type === 'dish') for (let i = 0; i < 240; i++) this.life.step(1 / 90);
+    if (this.active.type === 'dish') for (let i = 0; i < 30; i++) this.dish.step(1 / 60);
     if (this.active.type === 'plate') for (let i = 0; i < 110; i++) this.plate.step(i < 70 ? 0.9 : 0.35, 1 / 60);
     if (this.active.type === 'scope') { this.scope.settled = false; this.scope.step(3); }
   }
@@ -316,20 +329,22 @@ export class Grains {
   }
 
   place(dt, time) {
-    const { active: a, pos, sx, sy, ox, oy, ovx, ovy, seed, gauss, clock, life, count, leaders } = this;
+    const { active: a, pos, sx, sy, ox, oy, ovx, ovy, seed, gauss, clock, dish, count, kind } = this;
     const r = a.el.getBoundingClientRect();
     const left = r.left + scrollX, top = r.top + scrollY, w = r.width, h = r.height;
     const type = a.type, move = this.moving;
-    if (type === 'text' && !a.points) a.points = this.sampleText(a);
+    if (type === 'text' && !a.points) { a.points = this.sampleText(a); this.paint(); }
+    if (type === 'dish') { dish.fit(w, h); dish.wake(); }
+    const crowd = type === 'dish' ? dish.sim.n : 1, layers = Math.max(1, Math.floor(count / crowd));
     const pts = a.points, plate = this.plate.p;
-    const ringX = left + w / 2, ringY = top + h / 2, unit = Math.min(w, h) / 2 / DISH;
+    const ringX = left + w / 2, ringY = top + h / 2;
     const wave = ((time * 0.16) % 1.6) * w - 0.3 * w, size = a.scale || 1;
     const corner = 14, side = w - 2 * corner, rise = h - 2 * corner, arc = 34;
-    const spread = Math.min(20, 6 + w * 0.012);
+    const spread = Math.min(15, 5 + w * 0.009);
     const solid = this.solid, edges = solid.edges, span = Math.min(w, h) * 0.6;
     const loop = 2 * (side + rise) + 4 * arc;
     const mx = this.pointer.x + scrollX, my = this.pointer.y + scrollY;
-    const push = move && this.pointer.on && (type === 'text' || type === 'dish' || type === 'plate' || type === 'scope');
+    const push = move && this.pointer.on && (type === 'text' || type === 'plate' || type === 'scope');
     const { atX, atY, drift, phase, spread: apart } = this.scope, cycles = w < 600 ? 2 : 3;
     if (type === 'scope') this.scope.stretch = (h * 0.39) / (w / cycles);
     const reach = type === 'text' ? 45 + 50 * size : 60, reach2 = reach * reach;
@@ -341,13 +356,17 @@ export class Grains {
       if (type === 'text') {
         const px = pts[2 * i], py = pts[2 * i + 1];
         let amp = 0;
-        if (move) { const d = (px - wave) / (80 * size); amp = size * (0.5 + 3.4 * Math.exp(-d * d)); }
+        if (move) { const d = (px - wave) / (80 * size); amp = size * (0.4 + 3 * Math.exp(-d * d)); }
         tx = left + px + Math.sin(time * (2 + 5 * q) + q * 90) * amp;
         ty = top + py + Math.cos(time * (2 + 6 * q) + q * 50) * amp;
       } else if (type === 'dish') {
-        const l = i % leaders, back = ((i / leaders) | 0) * 0.007;
-        tx = ringX + (life.x[l] - life.vx[l] * back) * unit + (q - 0.5) * 1.6;
-        ty = ringY + (life.y[l] - life.vy[l] * back) * unit + (gauss[i] - 0.5) * 1.6;
+        // One grain for a loose speck. For a body, several, along the way to the next speck.
+        const id = i % crowd, layer = (i / crowd) | 0, thick = dish.size[id];
+        const t = layer / layers, dx = dish.dx[id] * w, dy = dish.dy[id] * h, long = Math.sqrt(dx * dx + dy * dy) || 1;
+        const side = (q - 0.5) * thick * 3.4;
+        tx = left + dish.x[id] * w + dx * t - (dy / long) * side;
+        ty = top + dish.y[id] * h + dy * t + (dx / long) * side;
+        kind[i] = layer >= layers || (layer && !thick) || tx < left || ty < top || tx > left + w || ty > top + h ? HIDDEN : dish.color[id];
       } else if (type === 'plate') {
         tx = left + plate[2 * i] * w;
         ty = top + plate[2 * i + 1] * h;
@@ -356,9 +375,9 @@ export class Grains {
         tx = ringX + (solid.x[a0] + (solid.x[b0] - solid.x[a0]) * t) * span + (q - 0.5) * 1.4;
         ty = ringY + (solid.y[a0] + (solid.y[b0] - solid.y[a0]) * t) * span + (gauss[i] - 0.5) * 1.4;
         const deep = (solid.w[a0] + (solid.w[b0] - solid.w[a0]) * t + 1) * 4;
-        this.kind[i] = deep < 0 ? 0 : deep > 7 ? 7 : deep | 0;
+        kind[i] = deep < 0 ? 0 : deep > 7 ? 7 : deep | 0;
       } else if (type === 'scope') {
-        const strand = this.kind[i] % 7, along = ((i * 0.75487766) % 1) * cycles, cyc = along | 0;
+        const strand = kind[i] % 7, along = ((i * 0.75487766) % 1) * cycles, cyc = along | 0;
         const j = ((along - cyc) * SCOPE_STEPS) | 0;
         let u = (cyc + atX[j] + phase + drift[strand] * apart) / cycles;
         u -= Math.floor(u);
@@ -424,14 +443,14 @@ export class Grains {
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.posBuf);
     gl.bufferData(gl.ARRAY_BUFFER, this.pos.subarray(0, this.count * 2), gl.STREAM_DRAW);
-    if (this.active.type === 'solid') { // color follows depth, so it changes every frame
+    if (this.active.type === 'solid' || this.active.type === 'dish') { // colors change every frame
       gl.bindBuffer(gl.ARRAY_BUFFER, this.kindBuf);
       gl.bufferData(gl.ARRAY_BUFFER, this.kind, gl.DYNAMIC_DRAW);
     }
     gl.uniform2f(u.uView, this.w, this.h);
     gl.uniform1f(u.uScroll, scrollY);
     gl.uniform3fv(u.uColors, this.colors);
-    const size = this.active.type === 'text' ? 0.66 + 0.5 * (this.active.scale || 1) : 1;
+    const size = this.active.type === 'text' ? 0.66 + 0.5 * (this.active.scale || 1) : this.active.type === 'dish' ? 1.3 : 1;
     gl.uniform1f(u.uSize, 8 * d * size);
     gl.uniform1f(u.uSoft, 1);
     gl.uniform1f(u.uCover, 0.2);
